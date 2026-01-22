@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carpintería Pro - Cotizador Web</title>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f4f1ea; padding: 20px; color: #333; }
+        .container { max-width: 600px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); border-top: 8px solid #654321; }
+        h2 { text-align: center; color: #654321; margin-bottom: 25px; }
+        
+        .tabs { display: flex; cursor: pointer; margin-bottom: 20px; border-bottom: 2px solid #ddd; }
+        .tab { padding: 10px 20px; background: #eee; margin-right: 5px; border-radius: 8px 8px 0 0; }
+        .tab.active { background: #654321; color: white; font-weight: bold; }
+        
+        .panel { display: none; }
+        .panel.active { display: block; }
+        
+        .form-group { margin-bottom: 15px; display: flex; flex-direction: column; }
+        label { font-weight: bold; margin-bottom: 5px; font-size: 0.9em; }
+        input, select { padding: 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 1em; }
+        
+        button { width: 100%; padding: 12px; background: #654321; color: white; border: none; border-radius: 6px; font-size: 1.1em; cursor: pointer; margin-top: 10px; transition: 0.3s; }
+        button:hover { background: #4a3219; }
+        
+        #resultado { margin-top: 20px; padding: 15px; border-radius: 8px; background: #f9f9f9; border-left: 5px solid #28a745; }
+        .total-price { font-size: 1.5em; color: #28a745; font-weight: bold; text-align: center; }
+        hr { margin: 15px 0; border: 0; border-top: 1px solid #ddd; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h2>Cotizador de Carpintería</h2>
+    
+    <div class="tabs">
+        <div class="tab active" onclick="openTab(event, 'cotizador')">Cotizador</div>
+        <div class="tab" onclick="openTab(event, 'precios')">Ajustar Precios</div>
+    </div>
+
+    <div id="cotizador" class="panel active">
+        <div class="form-group">
+            <label>Modelo de Puerta:</label>
+            <select id="tipo" onchange="toggleGrosor()">
+                <option value="tambor">Tambor (Triplay/MDF)</option>
+                <option value="tablero">Tablero (Madera Sólida)</option>
+            </select>
+        </div>
+
+        <div class="form-group" id="grupoGrosor">
+            <label>Grosor del Triplay:</label>
+            <select id="grosor">
+                <option value="3">3 mm</option>
+                <option value="6">6 mm</option>
+                <option value="9">9 mm</option>
+                <option value="12">12 mm</option>
+            </select>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+            <div class="form-group" style="flex: 1;">
+                <label>Ancho (m):</label>
+                <input type="number" id="ancho" value="0.90" step="0.01">
+            </div>
+            <div class="form-group" style="flex: 1;">
+                <label>Alto (m):</label>
+                <input type="number" id="alto" value="2.10" step="0.01">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Cantidad de puertas:</label>
+            <input type="number" id="cantidad" value="1">
+        </div>
+
+        <button onclick="calcular()">Calcular Presupuesto</button>
+
+        <div id="resultado" style="display:none;">
+            <div id="detalle"></div>
+            <hr>
+            <div class="total-price" id="granTotal"></div>
+        </div>
+    </div>
+
+    <div id="precios" class="panel">
+        <p style="font-size: 0.8em; color: #666;">Modifica los costos según tu proveedor local:</p>
+        <div class="form-group"><label>Marco (ML):</label><input type="number" id="pMarco" value="180"></div>
+        <div class="form-group"><label>Batiente (ML):</label><input type="number" id="pBatiente" value="45"></div>
+        <div class="form-group"><label>Chambrana (ML):</label><input type="number" id="pChambrana" value="60"></div>
+        <div class="form-group"><label>Tabla Bastidor (Pza):</label><input type="number" id="pBastidor" value="450"></div>
+        <div class="form-group"><label>Madera Tablero (M2):</label><input type="number" id="pTablero" value="2800"></div>
+        <div class="form-group"><label>Triplay 3mm (Hoja):</label><input type="number" id="p3" value="350"></div>
+        <div class="form-group"><label>Triplay 6mm (Hoja):</label><input type="number" id="p6" value="580"></div>
+        <div class="form-group"><label>Triplay 9mm (Hoja):</label><input type="number" id="p9" value="720"></div>
+        <div class="form-group"><label>Triplay 12mm (Hoja):</label><input type="number" id="p12" value="950"></div>
+        <button onclick="alert('Precios guardados temporalmente')">Guardar Cambios</button>
+    </div>
+</div>
+
+<script>
+    function openTab(evt, tabName) {
+        let panels = document.getElementsByClassName("panel");
+        for (let p of panels) p.classList.remove("active");
+        let tabs = document.getElementsByClassName("tab");
+        for (let t of tabs) t.classList.remove("active");
+        document.getElementById(tabName).classList.add("active");
+        evt.currentTarget.classList.add("active");
+    }
+
+    function toggleGrosor() {
+        let tipo = document.getElementById("tipo").value;
+        document.getElementById("grupoGrosor").style.display = (tipo === "tambor") ? "flex" : "none";
+    }
+
+    function calcular() {
+        // Obtener valores de entrada
+        let tipo = document.getElementById("tipo").value;
+        let ancho = parseFloat(document.getElementById("ancho").value);
+        let alto = parseFloat(document.getElementById("alto").value);
+        let cant = parseInt(document.getElementById("cantidad").value);
+
+        // Obtener Precios
+        let marcoML = parseFloat(document.getElementById("pMarco").value);
+        let batienteML = parseFloat(document.getElementById("pBatiente").value);
+        let chambranaML = parseFloat(document.getElementById("pChambrana").value);
+        let bastidorPza = parseFloat(document.getElementById("pBastidor").value);
+        let tableroM2 = parseFloat(document.getElementById("pTablero").value);
+
+        // Metros lineales de estructura (2 altos + 1 ancho)
+        let ml = (alto * 2) + ancho;
+        let costoEstructura = (ml * marcoML) + (ml * batienteML) + (ml * 2 * chambranaML);
+
+        let costoHoja = 0;
+        let detalleText = "";
+
+        if (tipo === "tambor") {
+            let grosorVal = document.getElementById("grosor").value;
+            let precioHoja = parseFloat(document.getElementById("p" + grosorVal).value);
+            costoHoja = (precioHoja * 2) + bastidorPza;
+            detalleText = `<strong>Puerta de Tambor:</strong><br>
+                           - 2 Caras de Triplay (${grosorVal}mm): $${(precioHoja * 2).toFixed(2)}<br>
+                           - 1 Tabla para Bastidor (25cm x 2.5m): $${bastidorPza.toFixed(2)}`;
+        } else {
+            costoHoja = (ancho * alto) * tableroM2;
+            detalleText = `<strong>Puerta de Tablero:</strong><br>
+                           - Madera Sólida (${(ancho * alto).toFixed(2)} m2): $${costoHoja.toFixed(2)}`;
+        }
+
+        let totalUnitario = costoEstructura + costoHoja;
+        let granTotal = totalUnitario * cant;
+
+        // Mostrar resultados
+        document.getElementById("resultado").style.display = "block";
+        document.getElementById("detalle").innerHTML = `${detalleText}<br><br>
+            <strong>Instalación:</strong><br>
+            - Marcos, Batientes y Chambranas: $${costoEstructura.toFixed(2)}`;
+        document.getElementById("granTotal").innerText = `TOTAL: $${granTotal.toFixed(2)} MXN`;
+    }
+</script>
+
+</body>
+</html>
